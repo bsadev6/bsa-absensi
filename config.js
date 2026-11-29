@@ -6,9 +6,10 @@
 
 window.APP_CONFIG = {
   // Ganti ke URL backend saat sudah tersedia.
-  API_BASE_URL: "http://localhost:3000/api",
+  API_BASE_URL: "http://localhost:5000/api",
 
-  // true = pakai data & alur simulasi (belum butuh backend).
+  // true = pakai data & alur simulasi (default aman untuk GitHub Pages).
+  // Uji backend lokal tanpa mengubah file: tambahkan ?demo=0 di URL.
   DEMO_MODE: true,
 
   TIMEZONE: "Asia/Jakarta",
@@ -28,13 +29,28 @@ window.APP_CONFIG = {
     timeoutMs: 15000,
   },
 
-  // Titik kantor untuk peta di mode demo. Saat backend aktif, koordinat
-  // site datang dari server (respons location-check), bukan dari sini.
+  // Titik kantor untuk peta di mode demo. Saat backend aktif, daftar zona
+  // datang dari server (respons location-check), bukan dari sini.
   SITE: {
     name: "Kantor Pusat",
     lat: -2.965847527086366,
     lng: 104.70989501874661,
-    radius: 150,
+    zones: [
+      {
+        id: "zone-utama",
+        name: "Gedung Utama",
+        lat: -2.965847527086366,
+        lng: 104.70989501874661,
+        radius: 150,
+      },
+      {
+        id: "zone-parkir",
+        name: "Area Parkir",
+        lat: -2.969,
+        lng: 104.7105,
+        radius: 80,
+      },
+    ],
   },
 
   // Umur token verifikasi lokasi (detik).

@@ -29,14 +29,18 @@ Akun demo: **NIP 1001 / PIN 1234**.
 ## Alur yang sudah ada
 
 1. **Login** NIP + PIN.
-2. **Beranda** menampilkan peta area kantor (Leaflet + OpenStreetMap), posisi
-   pengguna, jarak, dan akurasi. Tombol **Absen Masuk** dan **Absen Pulang**
-   terpisah, aktif hanya saat lokasi terverifikasi di dalam radius.
-3. **Verifikasi lokasi** (simulasi GPS dengan akurasi yang membaik).
-4. **Selfie** lewat `getUserMedia`, crop 3:4, watermark nama/jam/koordinat.
+2. **Beranda** menampilkan peta (Leaflet + OpenStreetMap) berisi **semua zona
+   absensi** lokasi karyawan — zona yang berisi posisi kamu disorot hijau,
+   sisanya biru putus-putus — plus posisi pengguna, jarak, dan akurasi. Tombol
+   **Absen Masuk** dan **Absen Pulang** terpisah, aktif hanya saat lokasi
+   terverifikasi di dalam salah satu zona.
+3. **Verifikasi lokasi** (simulasi GPS dengan akurasi yang membaik) + panel yang
+   menampilkan lokasi, jarak, dan **zona absensi** yang cocok.
+4. **Selfie** lewat `getUserMedia`, crop 3:4, watermark nama/jam/koordinat/zona.
 5. **Kirim absen** + layar sukses.
 6. **Riwayat** per bulan + ringkasan + modal detail.
-7. **Profil** + simulasi "di luar radius" untuk menguji state gagal.
+7. **Profil** (termasuk daftar zona) + simulasi "di luar radius" untuk menguji
+   state gagal.
 
 State gagal yang sudah ditangani: izin GPS ditolak, timeout, akurasi rendah,
 di luar radius, izin kamera ditolak, dan kamera tidak tersedia (fallback foto
@@ -46,14 +50,14 @@ demo saat `DEMO_MODE`).
 
 ```
 index.html            semua layar + overlay
-config.js             API base URL, mode demo, shift, ambang akurasi, titik kantor demo
+config.js             API base URL, mode demo, shift, ambang akurasi, zona kantor demo
 css/tokens.css        font + design token
 css/app.css           seluruh styling aplikasi
 js/app.js             state machine & orkestrasi UI
 js/api.js             lapisan API + data demo
 js/clock.js           jam tersinkron server
 js/geo.js             watchPosition + pemilihan sampel terbaik
-js/map.js             peta Leaflet: area kantor + posisi pengguna
+js/map.js             peta Leaflet: semua zona absensi + posisi pengguna
 js/camera.js          getUserMedia, crop, watermark, JPEG
 js/time.js            helper waktu zona Asia/Jakarta
 js/ui.js              helper DOM, toast, ikon
@@ -81,7 +85,7 @@ Untuk mencoba backend tanpa mengubah file, pakai query string:
 | Method | Path | Keterangan |
 |---|---|---|
 | POST | `/auth/login` | `{ nip, pin }` → `{ token, employee }` |
-| POST | `/attendance/location-check` | `{ lat, lng, accuracy }` → `{ inside, distance, site, token, expiresAt }`; `site` berisi `{ id, name, lat, lng, radius }` |
+| POST | `/attendance/location-check` | `{ lat, lng, accuracy }` → `{ inside, distance, site, zone, nearest, token, expiresAt }`; `site` berisi `{ id, name, address, timezone, zones: [...] }`, `zone` = `{ id, name, lat, lng, radius } \| null`, `nearest` = zona terdekat + `distance` |
 | POST | `/attendance/punch` | multipart: `photo`, `token`, `lat`, `lng`, `accuracy`, `type` (`in`/`out`) |
 | GET | `/attendance/history?month=YYYY-MM` | daftar absensi |
 | GET | `/attendance/today` | absensi hari ini |

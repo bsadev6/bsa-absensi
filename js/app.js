@@ -308,13 +308,15 @@ function renderPresence() {
 
   const site = loc.site || emp.site;
 
-  renderLocation({ user: state.coords, site });
+  renderLocation({ user: state.coords, site, zone: loc.zone });
 
   $("#map-overlay").hidden = true;
   $("#map-refresh").disabled = false;
   $("#map-meta-text").textContent = state.coords
-    ? `Akurasi ${state.coords.accuracy} m · radius ${site.radius} m`
-    : `Radius ${site.radius} m`;
+    ? loc.zone
+      ? `Akurasi ${state.coords.accuracy} m · ${loc.zone.name} · ${loc.zone.radius} m`
+      : `Akurasi ${state.coords.accuracy} m · ${site.zones?.length ?? 0} zona`
+    : `${site.zones?.length ?? 0} zona absensi`;
 
   const lowAccuracy =
     state.coords && state.coords.accuracy > CFG.LOCATION.maxAccuracy;
@@ -324,9 +326,11 @@ function renderPresence() {
   if (!loc.inside) {
     $("#presence-icon").className = "status-icon warn";
     $("#presence-icon").replaceChildren(icon("alert", 22));
-    $("#presence-title").textContent = "Di luar area kantor";
-    $("#presence-sub").textContent = `${loc.distance} m dari ${site.name}`;
-    setBadge("badge-amber", "Di luar radius");
+    $("#presence-title").textContent = "Di luar zona absensi";
+    $("#presence-sub").textContent = loc.nearest
+      ? `${loc.distance} m dari zona terdekat (${loc.nearest.name})`
+      : `Belum ada zona di ${site.name}`;
+    setBadge("badge-amber", "Di luar zona");
     return;
   }
 
@@ -342,7 +346,7 @@ function renderPresence() {
   $("#presence-icon").className = "status-icon ok";
   $("#presence-icon").replaceChildren(icon("check", 22));
   $("#presence-title").textContent = "Di area kantor";
-  $("#presence-sub").textContent = `${loc.distance} m dari ${site.name}`;
+  $("#presence-sub").textContent = `${loc.distance} m dari ${loc.zone.name}`;
   setBadge("badge-green", "Tepat lokasi");
 }
 
@@ -537,7 +541,11 @@ async function runLocation() {
 function fillLocationRows(result, coords) {
   $("#loc-site").textContent = result.site?.name || "—";
   $("#loc-dist").textContent = `${result.distance} m`;
-  $("#loc-radius").textContent = `${result.site?.radius ?? "—"} m`;
+  $("#loc-zone").textContent = result.zone
+    ? `${result.zone.name} (${result.zone.radius} m)`
+    : result.nearest
+      ? `Terdekat: ${result.nearest.name} (${result.nearest.radius} m)`
+      : "—";
   $("#loc-acc2").textContent = `${coords.accuracy} m`;
 }
 
@@ -549,8 +557,10 @@ function renderLocationResult(result, coords) {
   if (!result.inside) {
     $("#loc-icon").className = "sheet-icon bad";
     $("#loc-icon").replaceChildren(icon("alert", 30));
-    $("#loc-title").textContent = "Di luar area kantor";
-    $("#loc-sub").textContent = `Kamu berada ${result.distance} m dari ${result.site?.name || "kantor"}. Radius yang diizinkan ${result.site?.radius ?? "—"} m.`;
+    $("#loc-title").textContent = "Di luar zona absensi";
+    $("#loc-sub").textContent = result.nearest
+      ? `Kamu berada ${result.distance} m dari zona terdekat (${result.nearest.name}, radius ${result.nearest.radius} m).`
+      : `Kamu berada ${result.distance} m dari ${result.site?.name || "kantor"}.`;
     $("#loc-retry").hidden = false;
     $("#loc-continue").hidden = true;
     $("#loc-correct").hidden = false;
@@ -896,8 +906,11 @@ function renderProfile() {
   $("#prof-name").textContent = emp.name;
   $("#prof-role").textContent = emp.role;
   $("#prof-nip").textContent = emp.nip;
+  const zones = emp.site.zones || [];
   $("#prof-site").textContent = emp.site.name;
-  $("#prof-radius").textContent = `${emp.site.radius} m`;
+  $("#prof-zone").textContent = zones.length
+    ? `${zones.length} zona · ${zones.map((zone) => zone.name).join(", ")}`
+    : "Belum ada zona";
   $("#prof-shift").textContent = `${emp.shift.start} — ${emp.shift.end}`;
 
   const device = $("#prof-device");

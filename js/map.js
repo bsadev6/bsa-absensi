@@ -1,10 +1,11 @@
 /* =========================================================
    Peta lokasi (Leaflet + OpenStreetMap).
-   Menampilkan area kantor (radius) dan posisi pengguna.
+   Satu master lokasi bisa punya banyak zona absensi; zona yang
+   cocok ditampilkan hijau, sisanya biru putus-putus.
    ========================================================= */
 
 let map = null;
-let officeCircle = null;
+let zoneLayers = [];
 let userMarker = null;
 
 export function initMap(el) {
@@ -36,46 +37,106 @@ export function initMap(el) {
   return map;
 }
 
+function clearZones() {
+  for (const layer of zoneLayers) layer.remove();
+  zoneLayers = [];
+}
+
+/** Gambar semua zona absensi milik satu lokasi. */
+function drawZones(site, { matchedId = null } = {}) {
+  const zones = Array.isArray(site?.zones) ? site.zones : [];
+  clearZones();
+
+  for (const zone of zones) {
+    if (typeof zone.lat !== "number" || typeof zone.lng !== "number") continue;
+    const matched = zone.id === matchedId;
+
+    const layer = window.L.circle([zone.lat, zone.lng], {
+      radius: zone.radius,
+      color: matched ? "#16a34a" : "#2563eb",
+      weight: matched ? 2 : 1.25,
+      fillColor: matched ? "#22c55e" : "#3b82f6",
+      fillOpacity: matched ? 0.18 : 0.1,
+      dashArray: matched ? null : "6 6",
+    }).addTo(map);
+
+    if (typeof window.L.tooltip === "function") {
+      layer.bindTooltip(zone.name, {
+        permanent: true,
+        direction: "center",
+        className: matched ? "zone-label zone-label-active" : "zone-label",
+        opacity: 1,
+      });
+    }
+
+    zoneLayers.push(layer);
+  }
+
+  return zones;
+}
+
+function zoneBounds(zones) {
+  const bounds = window.L.latLngBounds([]);
+  for (const zone of zones) {
+    bounds.extend([zone.lat, zone.lng]);
+    // Tambahkan perkiraan radius supaya seluruh lingkaran terlihat.
+    bounds.extend([
+      zone.lat + zone.radius / 111_320,
+      zone.lng + zone.radius / (111_320 * Math.cos((zone.lat * Math.PI) / 180)),
+    ]);
+    bounds.extend([
+      zone.lat - zone.radius / 111_320,
+      zone.lng - zone.radius / (111_320 * Math.cos((zone.lat * Math.PI) / 180)),
+    ]);
+  }
+  return bounds;
+}
+
+function fitTo(zones, user) {
+  if (!map) return;
+  const bounds = zoneBounds(zones);
+  if (user) bounds.extend([user.lat, user.lng]);
+  if (!bounds.isValid()) return;
+
+  const fit = () => {
+    if (!map) return;
+    map.invalidateSize();
+    map.fitBounds(bounds.pad(0.15), { maxZoom: 17, animate: false });
+  };
+
+  fit();
+  // Peta bisa sempat berukuran 0 saat layar baru ditampilkan.
+  setTimeout(fit, 90);
+}
+
+/** Tampilan awal: hanya zona kantor, belum ada posisi user. */
 export function renderOffice(site) {
   const el = document.getElementById("home-map");
   const m = initMap(el);
   if (!m || !site) return false;
-  if (typeof site.lat !== "number" || typeof site.lng !== "number") return false;
 
-  if (officeCircle) m.removeLayer(officeCircle);
+  const zones = drawZones(site);
+  if (!zones.length) return false;
 
-  officeCircle = window.L.circle([site.lat, site.lng], {
-    radius: site.radius,
-    color: "#16a34a",
-    weight: 1.5,
-    fillColor: "#22c55e",
-    fillOpacity: 0.16,
-  }).addTo(m);
+  if (userMarker) {
+    userMarker.remove();
+    userMarker = null;
+  }
 
-  if (!userMarker) m.setView([site.lat, site.lng], 17, { animate: false });
-  setTimeout(() => m.invalidateSize(), 60);
+  fitTo(zones, null);
   return true;
 }
 
-export function renderLocation({ user, site }) {
+/** Tampilan lengkap: semua zona + titik posisi user. */
+export function renderLocation({ user, site, zone = null }) {
   const el = document.getElementById("home-map");
   const m = initMap(el);
-  if (!m || !user || !site) return false;
+  if (!m || !site || !user) return false;
 
-  if (typeof site.lat !== "number" || typeof site.lng !== "number") {
-    return false;
-  }
+  const zones = drawZones(site, { matchedId: zone?.id ?? null });
+  if (!zones.length) return false;
 
-  if (officeCircle) m.removeLayer(officeCircle);
-  if (userMarker) m.removeLayer(userMarker);
-
-  officeCircle = window.L.circle([site.lat, site.lng], {
-    radius: site.radius,
-    color: "#16a34a",
-    weight: 1.5,
-    fillColor: "#22c55e",
-    fillOpacity: 0.16,
-  }).addTo(m);
+  if (userMarker) userMarker.remove();
 
   const pin = window.L.divIcon({
     className: "user-pin",
@@ -90,14 +151,7 @@ export function renderLocation({ user, site }) {
     keyboard: false,
   }).addTo(m);
 
-  const bounds = officeCircle.getBounds().extend([user.lat, user.lng]).pad(0.12);
-  const fit = () => {
-    m.invalidateSize();
-    m.fitBounds(bounds, { maxZoom: 17, animate: false });
-  };
-  fit();
-  // Peta bisa sempat berukuran 0 saat layar baru ditampilkan.
-  setTimeout(fit, 90);
+  fitTo(zones, user);
   return true;
 }
 
