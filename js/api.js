@@ -39,7 +39,14 @@ const EMPLOYEE = {
     timezone: CFG.TIMEZONE,
     zones: CFG.SITE.zones.map((zone) => ({ ...zone })),
   },
-  shift: { start: CFG.SHIFT.start, end: CFG.SHIFT.end },
+  shift: {
+    name: "Shift Reguler",
+    start: CFG.SHIFT.start,
+    end: CFG.SHIFT.end,
+    lateToleranceMinutes: CFG.SHIFT.lateToleranceMinutes,
+    off: false,
+  },
+  schedule: "Jadwal Reguler",
   device: { label: "Chrome · Android", registered: true },
 };
 

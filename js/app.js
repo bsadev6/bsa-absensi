@@ -260,8 +260,10 @@ function renderHome() {
   $("#emp-name").textContent = emp.name;
   $("#emp-role").textContent = emp.role;
   $("#emp-avatar").textContent = emp.initials;
-  $("#plan-in").textContent = emp.shift.start;
-  $("#plan-out").textContent = emp.shift.end;
+  const shift = emp.shift || {};
+  const off = Boolean(shift.off) || !shift.start;
+  $("#plan-in").textContent = off ? "Libur" : shift.start;
+  $("#plan-out").textContent = off ? "Libur" : shift.end;
 
   const rec = state.today;
   $("#shift-in").textContent = rec?.in || "--:--";
@@ -911,7 +913,11 @@ function renderProfile() {
   $("#prof-zone").textContent = zones.length
     ? `${zones.length} zona · ${zones.map((zone) => zone.name).join(", ")}`
     : "Belum ada zona";
-  $("#prof-shift").textContent = `${emp.shift.start} — ${emp.shift.end}`;
+  const shift = emp.shift || {};
+  $("#prof-shift").textContent =
+    shift.off || !shift.start
+      ? `Libur${emp.schedule ? ` · ${emp.schedule}` : ""}`
+      : `${shift.name ? `${shift.name} · ` : ""}${shift.start} — ${shift.end}`;
 
   const device = $("#prof-device");
   device.textContent = emp.device.registered

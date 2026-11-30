@@ -39,8 +39,12 @@ Akun demo: **NIP 1001 / PIN 1234**.
 4. **Selfie** lewat `getUserMedia`, crop 3:4, watermark nama/jam/koordinat/zona.
 5. **Kirim absen** + layar sukses.
 6. **Riwayat** per bulan + ringkasan + modal detail.
-7. **Profil** (termasuk daftar zona) + simulasi "di luar radius" untuk menguji
-   state gagal.
+7. **Profil** (daftar zona, jadwal & shift hari ini) + simulasi "di luar radius"
+   untuk menguji state gagal.
+
+Rencana jam masuk/pulang di beranda datang dari **shift hari ini** milik jadwal
+karyawan (respons login). Bila tidak ada shift untuk hari itu, tampilan
+menampilkan "Libur".
 
 State gagal yang sudah ditangani: izin GPS ditolak, timeout, akurasi rendah,
 di luar radius, izin kamera ditolak, dan kamera tidak tersedia (fallback foto
