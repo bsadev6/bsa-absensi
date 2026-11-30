@@ -757,7 +757,10 @@ function showSuccess(result) {
   $("#succ-time").textContent = (isIn ? record.in : record.out) || result.time;
 
   const badge = $("#succ-badge");
-  if (isIn && record.status === "terlambat") {
+  if (record.status === "libur") {
+    badge.className = "badge-soft badge-gray";
+    badge.textContent = record.holiday ? `Hari libur · ${record.holiday}` : "Hari libur";
+  } else if (isIn && record.status === "terlambat") {
     badge.className = "badge-soft badge-amber";
     badge.textContent = `Terlambat ${record.lateMinutes} menit`;
   } else if (isIn) {
@@ -860,9 +863,15 @@ function historyItem(record) {
 
   const badge = !record.in
     ? el("span", "badge-soft badge-amber", "Tanpa masuk")
-    : record.status === "terlambat"
-      ? el("span", "badge-soft badge-amber", `Telat ${record.lateMinutes}m`)
-      : el("span", "badge-soft badge-green", "Tepat");
+    : record.status === "libur"
+      ? el(
+          "span",
+          "badge-soft badge-gray",
+          record.holiday ? `Libur · ${record.holiday}` : "Libur"
+        )
+      : record.status === "terlambat"
+        ? el("span", "badge-soft badge-amber", `Telat ${record.lateMinutes}m`)
+        : el("span", "badge-soft badge-green", "Tepat");
 
   item.append(chip, main, badge);
   item.addEventListener("click", () => openDetail(record));
@@ -889,9 +898,13 @@ function openDetail(record) {
   $("#detail-out").textContent = record.out || "--:--";
   $("#detail-status").textContent = !record.in
     ? "Belum absen masuk"
-    : record.status === "terlambat"
-      ? `Terlambat ${record.lateMinutes} mnt`
-      : "Tepat waktu";
+    : record.status === "libur"
+      ? record.holiday
+        ? `Hari libur · ${record.holiday}`
+        : "Hari libur"
+      : record.status === "terlambat"
+        ? `Terlambat ${record.lateMinutes} mnt`
+        : "Tepat waktu";
   $("#detail-dist").textContent = `${record.distance} m`;
   $("#detail-photo-note").textContent = `Akurasi ${record.accuracy} m · ${record.site}`;
 

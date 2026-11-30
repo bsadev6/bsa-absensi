@@ -6,7 +6,7 @@
 
 window.APP_CONFIG = {
   // Ganti ke URL backend saat sudah tersedia.
-  API_BASE_URL: "http://localhost:5000/api",
+  API_BASE_URL: "http://localhost:3000/api",
 
   // true = pakai data & alur simulasi (default aman untuk GitHub Pages).
   // Uji backend lokal tanpa mengubah file: tambahkan ?demo=0 di URL.

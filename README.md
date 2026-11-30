@@ -38,7 +38,9 @@ Akun demo: **NIP 1001 / PIN 1234**.
    menampilkan lokasi, jarak, dan **zona absensi** yang cocok.
 4. **Selfie** lewat `getUserMedia`, crop 3:4, watermark nama/jam/koordinat/zona.
 5. **Kirim absen** + layar sukses.
-6. **Riwayat** per bulan + ringkasan + modal detail.
+6. **Riwayat** per bulan + ringkasan + modal detail. Status per hari:
+   **Tepat**, **Telat < menit>**, **Tanpa masuk**, atau **Libur · <keterangan>**
+   bila tanggal itu masuk master hari libur.
 7. **Profil** (daftar zona, jadwal & shift hari ini) + simulasi "di luar radius"
    untuk menguji state gagal.
 
