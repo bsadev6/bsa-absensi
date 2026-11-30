@@ -2,8 +2,9 @@
 
 Aplikasi presensi karyawan (mobile-first) dengan Bootstrap 5 + HTML/CSS + vanilla JS.
 Ini adalah **repo frontend** yang berdiri sendiri; backend Express + Postgres berada
-di repo terpisah. Aplikasi statis ini di-deploy ke GitHub Pages dan saat ini
-berjalan dengan **data demo**.
+di repo terpisah. Aplikasi statis ini di-deploy ke GitHub Pages; saat ini
+**mode demo nonaktif** (`DEMO_MODE: false`), jadi aplikasi langsung memanggil
+backend di `API_BASE_URL`. Buka dengan `?demo=1` bila butuh mode simulasi.
 
 ## Menjalankan
 
@@ -75,15 +76,17 @@ vendor/               Bootstrap 5.3.3, Leaflet 1.9.4, font (self-host)
 
 Backend Express + Postgres sudah ada di repo terpisah (lihat `backend/README.md`).
 
-1. Set `DEMO_MODE: false` di `config.js`.
+1. Pastikan `DEMO_MODE: false` di `config.js` (sudah begitu secara default;
+   cukup ganti `API_BASE_URL`). `true` dipakai untuk mode simulasi.
 2. Set `API_BASE_URL` ke endpoint Express, mis. `https://api.domain.com/api`.
 3. Pastikan backend mengirim header CORS hanya untuk origin GitHub Pages.
 
-Untuk mencoba backend tanpa mengubah file, pakai query string:
+Override cepat tanpa mengubah file (berguna di GitHub Pages yang belum punya
+backend):
 
 ```
-?demo=0   → paksa mode API (butuh backend hidup)
 ?demo=1   → paksa mode simulasi
+?demo=0   → paksa mode API (butuh backend hidup)
 ```
 
 4. Kontrak endpoint yang dipakai ada di komentar `js/api.js`:

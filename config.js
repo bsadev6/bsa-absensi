@@ -8,9 +8,11 @@ window.APP_CONFIG = {
   // Ganti ke URL backend saat sudah tersedia.
   API_BASE_URL: "http://localhost:3000/api",
 
-  // true = pakai data & alur simulasi (default aman untuk GitHub Pages).
-  // Uji backend lokal tanpa mengubah file: tambahkan ?demo=0 di URL.
-  DEMO_MODE: true,
+  // true = mode simulasi (data & alur palsu, aman untuk GitHub Pages tanpa backend).
+  // false = panggil backend di API_BASE_URL.
+  // Saat ini NONAKTIF: aplikasi langsung memakai backend.
+  // Override per URL: ?demo=1 (paksakan simulasi) / ?demo=0 (paksakan API).
+  DEMO_MODE: false,
 
   TIMEZONE: "Asia/Jakarta",
   COMPANY_NAME: "PT Bintang Selatan Agung",
