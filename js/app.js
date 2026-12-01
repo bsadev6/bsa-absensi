@@ -3,7 +3,7 @@
    Alur: login -> verifikasi lokasi -> selfie -> kirim -> sukses.
    ========================================================= */
 
-import { api } from "./api.js";
+import { api, setUnauthorizedHandler } from "./api.js";
 import { syncClock, startClock, serverNow } from "./clock.js";
 import { locate } from "./geo.js";
 import { renderOffice, renderLocation, resizeMap } from "./map.js";
@@ -70,7 +70,44 @@ function init() {
   syncClock();
 
   bindEvents();
-  showScreen("login");
+
+  // Token kedaluwarsa/ditolak server kapan saja -> kembali ke login.
+  setUnauthorizedHandler(() => {
+    if (state.screen !== "login") resetToLogin("Sesi berakhir. Silakan login kembali.");
+  });
+
+  bootSession();
+}
+
+/**
+ * Saat halaman dibuka/refresh: pakai sesi di localStorage bila masih ada.
+ * Tidak ada sesi -> layar login seperti biasa.
+ */
+async function bootSession() {
+  const stored = api.peekSession();
+  if (!stored) {
+    showScreen("login");
+    return;
+  }
+
+  // Langsung tampilkan Home dari data tersimpan supaya tidak ada kedip
+  // layar login, lalu validasi token ke server.
+  state.employee = stored.employee;
+  state.token = stored.token;
+  showScreen("home");
+  renderHome();
+
+  try {
+    const session = await api.restoreSession();
+    if (!session) {
+      resetToLogin("Sesi berakhir. Silakan login kembali.");
+      return;
+    }
+    state.today = await api.today();
+    renderHome();
+  } catch {
+    /* jaringan bermasalah: tetap pakai data tersimpan, coba lagi nanti */
+  }
 }
 
 function bindEvents() {
@@ -227,7 +264,14 @@ async function logout() {
   } catch {
     /* logout lokal tetap jalan */
   }
+  resetToLogin();
+}
 
+/**
+ * Kembalikan aplikasi ke layar login dan bersihkan state sesi.
+ * Dipanggil oleh logout manual maupun token yang kedaluwarsa.
+ */
+function resetToLogin(message) {
   stopCamera();
   hideAllOverlays();
 
@@ -248,6 +292,10 @@ async function logout() {
 
   $("#login-form").reset();
   $("#login-error").hidden = true;
+  if (message) {
+    $("#login-error").textContent = message;
+    $("#login-error").hidden = false;
+  }
   showScreen("login");
 }
 

@@ -26,6 +26,10 @@ const CFG = window.APP_CONFIG;
 const DEMO = Boolean(CFG.DEMO_MODE);
 const STORE_KEY = "presensi.demo.v1";
 
+// Sesi login (token + profil karyawan) supaya refresh tidak kembali ke
+// layar login. Tidak menyimpan PIN — hanya token dan data profil.
+const SESSION_KEY = "presensi.session.v1";
+
 const EMPLOYEE = {
   id: "emp-1001",
   nip: "1001",
@@ -68,6 +72,37 @@ function saveStore(store) {
     localStorage.setItem(STORE_KEY, JSON.stringify(store));
   } catch {
     /* localStorage bisa diblokir; demo tetap jalan di memori sesi ini. */
+  }
+}
+
+function saveSession(token, employee) {
+  try {
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ token, employee, savedAt: Date.now() })
+    );
+  } catch {
+    /* mode privat: sesi hanya bertahan di memori untuk halaman ini. */
+  }
+}
+
+function loadSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data?.token || !data?.employee) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* noop */
   }
 }
 
@@ -130,8 +165,17 @@ function ensureStore() {
 /* ---------------------------- request ---------------------------- */
 
 // Token sesi disimpan di memori (bukan localStorage) dan dipakai otomatis
-// untuk semua request yang butuh login.
+// untuk semua request yang butuh login. Salinan awalnya diambil dari
+// localStorage oleh restoreSession() saat halaman dibuka.
 let sessionToken = null;
+
+// Dipanggil app.js saat token kedaluwarsa/ditolak server (401) supaya
+// kembali ke layar login dengan pesan yang jelas.
+let onUnauthorized = null;
+
+export function setUnauthorizedHandler(fn) {
+  onUnauthorized = typeof fn === "function" ? fn : null;
+}
 
 async function request(path, { method = "GET", body, auth = true } = {}) {
   const headers = {};
@@ -156,6 +200,14 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
     const err = new Error(data?.message || `Permintaan gagal (${res.status})`);
     err.status = res.status;
     err.code = data?.code;
+
+    // Token tidak berlaku lagi: buang sesi lama dan beri tahu app.js.
+    if (res.status === 401 && auth && sessionToken) {
+      sessionToken = null;
+      clearSession();
+      if (onUnauthorized) onUnauthorized(err);
+    }
+
     throw err;
   }
   return data;
@@ -192,11 +244,13 @@ export const api = {
         auth: false,
       });
       sessionToken = data.token;
+      saveSession(data.token, data.employee);
       return data;
     }
     await delay(650);
     if (nip === "1001" && pin === "1234") {
       sessionToken = "demo-token";
+      saveSession("demo-token", { ...EMPLOYEE });
       return { token: "demo-token", employee: { ...EMPLOYEE } };
     }
     const err = new Error("NIP atau PIN salah. Coba lagi.");
@@ -205,15 +259,50 @@ export const api = {
   },
 
   async logout() {
-    if (DEMO) {
-      await delay(150);
-      sessionToken = null;
-      return { ok: true };
-    }
     try {
-      return await request("/auth/logout", { method: "POST" });
+      if (!DEMO) return await request("/auth/logout", { method: "POST" });
+      await delay(150);
+      return { ok: true };
     } finally {
       sessionToken = null;
+      clearSession();
+    }
+  },
+
+  /**
+   * Baca sesi tersimpan tanpa menyentuh server (sinkron, untuk boot cepat).
+   * Mengembalikan { token, employee } atau null.
+   */
+  peekSession() {
+    const saved = loadSession();
+    return saved ? { token: saved.token, employee: saved.employee } : null;
+  },
+
+  /**
+   * Pulihkan sesi dari localStorage saat halaman di-refresh.
+   * Mengembalikan { token, employee } bila ada sesi tersimpan, lalu
+   * memvalidasinya ke server (GET /attendance/today):
+   *   - 200        -> sesi masih berlaku
+   *   - 401        -> token kedaluwarsa, sesi dibuang -> null
+   *   - error lain -> jaringan bermasalah, pakai sesi lokal dulu -> sesi
+   * Token lama dipertahankan supaya request berikutnya tetap punya
+   * Authorization; batal validasi hanya terjadi bila server menolaknya.
+   */
+  async restoreSession() {
+    const saved = loadSession();
+    if (!saved) return null;
+
+    sessionToken = saved.token;
+    if (DEMO) return { token: saved.token, employee: saved.employee };
+
+    try {
+      await request("/attendance/today");
+      return { token: saved.token, employee: saved.employee };
+    } catch (err) {
+      if (err.status === 401) return null; // sudah dibersihkan di request()
+      // Jaringan/server bermasalah: jangan buang sesi, biarkan app.js
+      // memakai data tersimpan dan mencoba lagi nanti.
+      return { token: saved.token, employee: saved.employee };
     }
   },
 
