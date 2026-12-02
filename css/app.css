@@ -1419,6 +1419,18 @@ button {
   background: #000;
 }
 
+.prev-error {
+  margin: 0 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 99, 99, 0.14);
+  border: 1px solid rgba(255, 99, 99, 0.45);
+  color: #ffb3b3;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .prev-actions {
   display: flex;
   gap: 10px;

@@ -723,6 +723,7 @@ async function takePhoto() {
 
     state.photo = shot;
     $("#prev-img").src = shot.dataUrl;
+    clearPreviewError();
     $("#ov-camera").hidden = true;
     $("#ov-preview").hidden = false;
     refreshScrollLock();
@@ -732,6 +733,7 @@ async function takePhoto() {
 }
 
 function backToCamera() {
+  clearPreviewError();
   $("#ov-preview").hidden = true;
   $("#ov-camera").hidden = false;
   refreshScrollLock();
@@ -749,12 +751,29 @@ function useDemoPhoto() {
 function closeCamera() {
   stopCamera();
   state.photo = null;
+  clearPreviewError();
   $("#ov-camera").hidden = true;
   $("#ov-preview").hidden = true;
   refreshScrollLock();
 }
 
 /* ----------------------------- submit ----------------------------- */
+
+/** Error verifikasi wajah ditampilkan menetap di layar pratinjau,
+ *  bukan toast — pengguna perlu membacanya sebelum mengambil ulang selfie. */
+function showPreviewError(message) {
+  const el = $("#prev-error");
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function clearPreviewError() {
+  const el = $("#prev-error");
+  el.textContent = "";
+  el.hidden = true;
+}
+
+const FACE_ERRORS = new Set(["FACE_MISMATCH", "FACE_NOT_DETECTED"]);
 
 async function submitAttendance() {
   if (state.busy) return;
@@ -766,6 +785,7 @@ async function submitAttendance() {
   }
 
   state.busy = true;
+  clearPreviewError();
   setBusy($("#prev-submit"), true);
 
   try {
@@ -784,7 +804,11 @@ async function submitAttendance() {
     renderHome();
     showSuccess(result);
   } catch (err) {
-    toast(err.message || "Gagal mengirim absen.", "err");
+    if (FACE_ERRORS.has(err.code)) {
+      showPreviewError(err.message || "Wajah tidak terdeteksi. Ambil ulang selfie.");
+    } else {
+      toast(err.message || "Gagal mengirim absen.", "err");
+    }
     if (/kedaluwarsa|expired/i.test(err.message || "")) {
       closeCamera();
       openLocate();
