@@ -257,6 +257,93 @@
         <p class="version-note">Presensi v0.1 · frontend demo</p>
       </section>
 
+      <!-- ---------- PENGAJUAN ---------- -->
+      <section class="screen" id="screen-pengajuan" hidden>
+        <div class="section-head">
+          <h1 class="section-title">Pengajuan absensi &amp; cuti</h1>
+        </div>
+
+        <div class="panel">
+          <div class="seg-row" role="tablist" aria-label="Jenis pengajuan">
+            <button class="seg-btn is-active" id="seg-absensi" type="button">Absensi</button>
+            <button class="seg-btn" id="seg-cuti" type="button">Cuti / Izin / Sakit</button>
+          </div>
+
+          <form id="sub-form" novalidate>
+            <!-- jenis absensi -->
+            <div id="sub-absensi-fields">
+              <label class="field">
+                <span class="field-label">Tanggal kejadian</span>
+                <input class="field-input" id="sub-date" type="date" required>
+              </label>
+              <div class="field-row-2">
+                <label class="field">
+                  <span class="field-label">Jenis absen</span>
+                  <select class="field-input" id="sub-punch">
+                    <option value="in">Masuk (lupa scan)</option>
+                    <option value="out">Pulang (lupa scan)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Jam sebenarnya</span>
+                  <input class="field-input" id="sub-time" type="time" required>
+                </label>
+              </div>
+            </div>
+
+            <!-- jenis cuti -->
+            <div id="sub-cuti-fields" hidden>
+              <label class="field">
+                <span class="field-label">Jenis</span>
+                <select class="field-input" id="sub-leave">
+                  <option value="cuti">Cuti</option>
+                  <option value="izin">Izin</option>
+                  <option value="sakit">Sakit</option>
+                </select>
+              </label>
+              <div class="field-row-2">
+                <label class="field">
+                  <span class="field-label">Mulai</span>
+                  <input class="field-input" id="sub-start" type="date" required>
+                </label>
+                <label class="field">
+                  <span class="field-label">Selesai</span>
+                  <input class="field-input" id="sub-end" type="date" required>
+                </label>
+              </div>
+            </div>
+
+            <label class="field">
+              <span class="field-label">Alasan <span class="field-hint">min. 10 karakter</span></span>
+              <textarea class="field-input field-textarea" id="sub-reason" rows="3" maxlength="500"
+                        placeholder="Mis. lupa scan absen masuk karena terburu-buru rapat pagi" required></textarea>
+            </label>
+
+            <button class="btn-main btn-block" id="sub-submit" type="submit">
+              <span class="btn-label">Kirim pengajuan</span>
+              <span class="btn-spinner" hidden></span>
+            </button>
+          </form>
+        </div>
+
+        <div class="section-head" style="margin-top:22px">
+          <h2 class="section-title" style="font-size:16px">Riwayat pengajuan</h2>
+        </div>
+
+        <div class="filter-chips" id="sub-filters">
+          <button class="chip is-active" data-status="" type="button">Semua</button>
+          <button class="chip" data-status="pending" type="button">Menunggu</button>
+          <button class="chip" data-status="approved" type="button">Disetujui</button>
+          <button class="chip" data-status="rejected" type="button">Ditolak</button>
+          <button class="chip" data-status="cancelled" type="button">Dibatalkan</button>
+        </div>
+
+        <div id="sub-list" class="sub-list">
+          <p class="empty-state">Memuat pengajuan…</p>
+        </div>
+        <p class="empty-state" id="sub-empty" hidden>Belum ada pengajuan.</p>
+      </section>
+
     </div>
 
     <!-- ============ TABBAR ============ -->
@@ -272,6 +359,12 @@
           <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
         </svg>
         <span>Riwayat</span>
+      </button>
+      <button class="tab" data-tab="pengajuan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M9 13h6M9 17h4"/>
+        </svg>
+        <span>Pengajuan</span>
       </button>
       <button class="tab" data-tab="profile" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

@@ -40,9 +40,16 @@ Akun demo: **NIP 1001 / PIN 1234**.
 4. **Selfie** lewat `getUserMedia`, crop 3:4, watermark nama/jam/koordinat/zona.
 5. **Kirim absen** + layar sukses.
 6. **Riwayat** per bulan + ringkasan + modal detail. Status per hari:
-   **Tepat**, **Telat < menit>**, **Tanpa masuk**, atau **Libur · <keterangan>**
-   bila tanggal itu masuk master hari libur.
-7. **Profil** (daftar zona, jadwal & shift hari ini) + simulasi "di luar radius"
+   **Tepat**, **Telat < menit>**, **Tanpa masuk**, **Libur · <keterangan>**
+   bila tanggal itu masuk master hari libur, atau **Cuti · <jenis>** bila
+   tanggal itu tercakup pengajuan cuti yang disetujui.
+7. **Pengajuan** (tab ke-4): ajukan **koreksi absensi** (tanggal + tipe
+   masuk/pulang + jam sebenarnya) atau **cuti/izin/sakit** (rentang tanggal),
+   lalu pantau riwayatnya lewat filter status (Menunggu / Disetujui /
+   Ditolak / Dibatalkan). Pengajuan yang masih menunggu bisa **dibatalkan**
+   dari daftar. Tombol "Ajukan koreksi absensi" di beranda & panel lokasi
+   membuka tab ini. Butuh backend nyata (mode demo menampilkan pesan).
+8. **Profil** (daftar zona, jadwal & shift hari ini) + simulasi "di luar radius"
    untuk menguji state gagal.
 
 Rencana jam masuk/pulang di beranda datang dari **shift hari ini** milik jadwal

@@ -177,6 +177,15 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = typeof fn === "function" ? fn : null;
 }
 
+/** Error untuk fitur yang tidak tersedia di mode demo. */
+function demoError(feature) {
+  const err = new Error(
+    `Mode demo tidak menyimpan ${feature}. Matikan DEMO_MODE untuk mencobanya.`
+  );
+  err.code = "DEMO";
+  return err;
+}
+
 async function request(path, { method = "GET", body, auth = true } = {}) {
   const headers = {};
   const isForm = body instanceof FormData;
@@ -434,6 +443,32 @@ export const api = {
       .filter((r) => r.date.startsWith(month))
       .sort((a, b) => (a.date < b.date ? 1 : -1))
       .map((r) => ({ ...r }));
+  },
+
+  /* ----------------------------- pengajuan ----------------------------- */
+
+  /** Buat pengajuan absensi/cuti (nyata; mode demo tidak menyimpan). */
+  async createSubmission(payload) {
+    if (DEMO) throw demoError("pengajuan");
+    return request("/submissions", { method: "POST", body: payload });
+  },
+
+  /** Daftar pengajuan milik sendiri (terbaru dulu). */
+  async submissions({ status = "", kind = "" } = {}) {
+    if (DEMO) throw demoError("pengajuan");
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    if (kind) qs.set("kind", kind);
+    const suffix = qs.toString();
+    return request(`/submissions${suffix ? `?${suffix}` : ""}`);
+  },
+
+  /** Batalkan pengajuan yang masih menunggu. */
+  async cancelSubmission(id) {
+    if (DEMO) throw demoError("pengajuan");
+    return request(`/submissions/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+    });
   },
 
   resetDemo() {

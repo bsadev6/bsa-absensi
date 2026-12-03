@@ -123,13 +123,18 @@ function bindEvents() {
   $("#hist-prev").addEventListener("click", () => shiftMonth(-1));
   $("#hist-next").addEventListener("click", () => shiftMonth(1));
 
+  $("#seg-absensi").addEventListener("click", () => setSubKind("absensi"));
+  $("#seg-cuti").addEventListener("click", () => setSubKind("cuti"));
+  $("#sub-form").addEventListener("submit", submitSub);
+  $$("#sub-filters .chip").forEach((chip) => {
+    chip.addEventListener("click", () => setSubFilter(chip.dataset.status || ""));
+  });
+
   $("#btn-check-in").addEventListener("click", () => startFlow("in"));
   $("#btn-check-out").addEventListener("click", () => startFlow("out"));
   $("#map-refresh").addEventListener("click", refreshPresence);
   $("#map-retry").addEventListener("click", refreshPresence);
-  $("#home-correct").addEventListener("click", () => {
-    toast("Pengajuan koreksi akan tersedia di versi berikutnya.");
-  });
+  $("#home-correct").addEventListener("click", () => showScreen("pengajuan"));
 
   $("#loc-cancel").addEventListener("click", closeLocate);
   $("#loc-retry").addEventListener("click", runLocation);
@@ -138,7 +143,8 @@ function bindEvents() {
     openCamera();
   });
   $("#loc-correct").addEventListener("click", () => {
-    toast("Pengajuan koreksi akan tersedia di versi berikutnya.");
+    closeLocate();
+    showScreen("pengajuan");
   });
 
   $("#cam-close").addEventListener("click", closeCamera);
@@ -184,7 +190,7 @@ function bindEvents() {
 function showScreen(name) {
   state.screen = name;
 
-  ["login", "home", "history", "profile"].forEach((key) => {
+  ["login", "home", "history", "pengajuan", "profile"].forEach((key) => {
     const screen = $(`#screen-${key}`);
     if (screen) screen.hidden = key !== name;
   });
@@ -198,6 +204,7 @@ function showScreen(name) {
   });
 
   if (name === "history") renderHistory();
+  if (name === "pengajuan") renderSubmissions();
   if (name === "profile") renderProfile();
   if (name === "home") {
     if (state.employee && state.presenceStale) {
@@ -925,25 +932,37 @@ function historyItem(record) {
   const main = el("div", "hist-main");
   main.appendChild(el("div", "hist-day", weekdayOf(record.date)));
 
-  const times = el("div", "hist-times");
-  times.append(document.createTextNode("Masuk "));
-  times.append(el("b", "", record.in || "--:--"));
-  times.append(document.createTextNode(" · Pulang "));
-  times.append(el("b", "", record.out || "--:--"));
+  if (record.status === "cuti") {
+    main.appendChild(
+      el("div", "hist-times", record.leave ? `Cuti · ${record.leave}` : "Cuti")
+    );
+  } else {
+    const times = el("div", "hist-times");
+    times.append(document.createTextNode("Masuk "));
+    times.append(el("b", "", record.in || "--:--"));
+    times.append(document.createTextNode(" · Pulang "));
+    times.append(el("b", "", record.out || "--:--"));
+    main.appendChild(times);
+  }
 
-  main.appendChild(times);
-
-  const badge = !record.in
-    ? el("span", "badge-soft badge-amber", "Tanpa masuk")
-    : record.status === "libur"
+  const badge =
+    record.status === "cuti"
       ? el(
           "span",
-          "badge-soft badge-gray",
-          record.holiday ? `Libur · ${record.holiday}` : "Libur"
+          "badge-soft badge-blue",
+          record.leave || "Cuti"
         )
-      : record.status === "terlambat"
-        ? el("span", "badge-soft badge-amber", `Telat ${record.lateMinutes}m`)
-        : el("span", "badge-soft badge-green", "Tepat");
+      : !record.in
+        ? el("span", "badge-soft badge-amber", "Tanpa masuk")
+        : record.status === "libur"
+          ? el(
+              "span",
+              "badge-soft badge-gray",
+              record.holiday ? `Libur · ${record.holiday}` : "Libur"
+            )
+          : record.status === "terlambat"
+            ? el("span", "badge-soft badge-amber", `Telat ${record.lateMinutes}m`)
+            : el("span", "badge-soft badge-green", "Tepat");
 
   item.append(chip, main, badge);
   item.addEventListener("click", () => openDetail(record));
@@ -968,19 +987,206 @@ function openDetail(record) {
   $("#detail-sub").textContent = fmtLongDate(date);
   $("#detail-in").textContent = record.in || "--:--";
   $("#detail-out").textContent = record.out || "--:--";
-  $("#detail-status").textContent = !record.in
-    ? "Belum absen masuk"
-    : record.status === "libur"
-      ? record.holiday
-        ? `Hari libur · ${record.holiday}`
-        : "Hari libur"
-      : record.status === "terlambat"
-        ? `Terlambat ${record.lateMinutes} mnt`
-        : "Tepat waktu";
-  $("#detail-dist").textContent = `${record.distance} m`;
-  $("#detail-photo-note").textContent = `Akurasi ${record.accuracy} m · ${record.site}`;
+  $("#detail-status").textContent =
+    record.status === "cuti"
+      ? `Cuti${record.leave ? ` · ${record.leave}` : ""}`
+      : !record.in
+        ? "Belum absen masuk"
+        : record.status === "libur"
+          ? record.holiday
+            ? `Hari libur · ${record.holiday}`
+            : "Hari libur"
+          : record.status === "terlambat"
+            ? `Terlambat ${record.lateMinutes} mnt`
+            : "Tepat waktu";
+  $("#detail-dist").textContent =
+    record.distance == null ? "—" : `${record.distance} m`;
+  $("#detail-photo-note").textContent =
+    record.status === "cuti"
+      ? "Hari cuti — tanpa absen"
+      : `Akurasi ${record.accuracy} m · ${record.site}`;
 
   detailModal.show();
+}
+
+/* ----------------------------- pengajuan ----------------------------- */
+
+const SUB_STATUS_META = {
+  pending: ["Menunggu", "badge-amber"],
+  approved: ["Disetujui", "badge-green"],
+  rejected: ["Ditolak", "badge-red"],
+  cancelled: ["Dibatalkan", "badge-gray"],
+};
+
+let subKind = "absensi";
+let subFilter = "";
+let subSeq = 0;
+
+function setSubKind(kind) {
+  subKind = kind === "cuti" ? "cuti" : "absensi";
+  $("#seg-absensi").classList.toggle("is-active", subKind === "absensi");
+  $("#seg-cuti").classList.toggle("is-active", subKind === "cuti");
+  $("#sub-absensi-fields").hidden = subKind !== "absensi";
+  $("#sub-cuti-fields").hidden = subKind !== "cuti";
+}
+
+function setSubFilter(status) {
+  subFilter = status;
+  $$("#sub-filters .chip").forEach((chip) => {
+    chip.classList.toggle("is-active", (chip.dataset.status || "") === status);
+  });
+  renderSubmissions();
+}
+
+async function submitSub(event) {
+  event.preventDefault();
+  if (state.busy) return;
+
+  const reason = $("#sub-reason").value.trim();
+  if (reason.length < 10) {
+    toast("Alasan minimal 10 karakter.", "err");
+    $("#sub-reason").focus();
+    return;
+  }
+
+  const payload = { kind: subKind, reason };
+  if (subKind === "absensi") {
+    payload.date = $("#sub-date").value;
+    payload.punch_type = $("#sub-punch").value;
+    payload.punch_time = $("#sub-time").value;
+    if (!payload.date || !payload.punch_time) {
+      toast("Tanggal dan jam wajib diisi.", "err");
+      return;
+    }
+  } else {
+    payload.leave_type = $("#sub-leave").value;
+    payload.start_date = $("#sub-start").value;
+    payload.end_date = $("#sub-end").value;
+    if (!payload.start_date || !payload.end_date) {
+      toast("Tanggal mulai & selesai wajib diisi.", "err");
+      return;
+    }
+    if (payload.end_date < payload.start_date) {
+      toast("Tanggal selesai tidak boleh sebelum tanggal mulai.", "err");
+      return;
+    }
+  }
+
+  state.busy = true;
+  setBusy($("#sub-submit"), true);
+  try {
+    await api.createSubmission(payload);
+    toast(
+      subKind === "absensi"
+        ? "Pengajuan absensi terkirim — menunggu persetujuan admin."
+        : "Pengajuan cuti terkirim — menunggu persetujuan admin."
+    );
+    $("#sub-reason").value = "";
+    renderSubmissions();
+  } catch (err) {
+    toast(err.message || "Gagal mengirim pengajuan.", "err");
+  } finally {
+    state.busy = false;
+    setBusy($("#sub-submit"), false);
+  }
+}
+
+async function renderSubmissions() {
+  const seq = ++subSeq;
+  const list = $("#sub-list");
+  const empty = $("#sub-empty");
+  list.replaceChildren(el("p", "empty-state", "Memuat pengajuan…"));
+  empty.hidden = true;
+
+  let items = [];
+  try {
+    const data = await api.submissions({ status: subFilter });
+    items = data.items || [];
+  } catch (err) {
+    if (seq !== subSeq) return;
+    list.replaceChildren();
+    toast(err.message || "Gagal memuat pengajuan.", "err");
+    return;
+  }
+
+  if (seq !== subSeq) return;
+  list.replaceChildren();
+
+  if (!items.length) {
+    empty.hidden = false;
+    return;
+  }
+
+  items.forEach((item) => list.appendChild(submissionItem(item)));
+}
+
+function submissionItem(item) {
+  const wrap = el("div", "sub-item");
+
+  const head = el("div", "sub-head");
+  head.append(
+    el(
+      "span",
+      `badge-soft ${item.kind === "absensi" ? "badge-gray" : "badge-green"}`,
+      item.kind === "absensi"
+        ? `Absensi · ${item.punchType === "in" ? "Masuk" : "Pulang"}`
+        : `Cuti · ${item.leaveLabel}`
+    )
+  );
+  const [label, tone] = SUB_STATUS_META[item.status] || ["—", "badge-gray"];
+  head.append(el("span", `badge-soft ${tone}`, label));
+  wrap.appendChild(head);
+
+  const when =
+    item.kind === "absensi"
+      ? `${fmtLongDate(dateFromKey(item.date))} · ${item.punchTime}`
+      : `${fmtLongDate(dateFromKey(item.startDate))} – ${fmtLongDate(
+          dateFromKey(item.endDate)
+        )}`;
+  wrap.appendChild(el("div", "sub-when", when));
+  wrap.appendChild(el("div", "sub-reason", item.reason));
+
+  if (item.status === "rejected" && item.reviewNote) {
+    wrap.appendChild(
+      el("div", "sub-note", `Catatan admin: ${item.reviewNote}`)
+    );
+  } else if (item.status === "approved" && item.reviewNote) {
+    wrap.appendChild(
+      el("div", "sub-note", `Catatan admin: ${item.reviewNote}`)
+    );
+  }
+
+  if (item.status === "pending") {
+    const cancel = el("button", "link-btn sub-cancel", "Batalkan");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => cancelSub(item, cancel));
+    wrap.appendChild(cancel);
+  }
+
+  return wrap;
+}
+
+async function cancelSub(item, button) {
+  if (state.busy) return;
+  const ok = window.confirm(
+    "Batalkan pengajuan ini? Pengajuan yang dibatalkan tidak bisa diproses admin."
+  );
+  if (!ok) return;
+
+  state.busy = true;
+  button.disabled = true;
+  button.textContent = "Membatalkan…";
+  try {
+    await api.cancelSubmission(item.id);
+    toast("Pengajuan dibatalkan.");
+    renderSubmissions();
+  } catch (err) {
+    toast(err.message || "Gagal membatalkan pengajuan.", "err");
+    button.disabled = false;
+    button.textContent = "Batalkan";
+  } finally {
+    state.busy = false;
+  }
 }
 
 /* ----------------------------- profil ----------------------------- */
